@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip a Duck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --ink: #12233A;
+  --ink-soft: #4A5A70;
+  --paper: #FFFCF4;
+  --pond-1: #D7EEEC;
+  --pond-2: #A9D6D6;
+  --pond-3: #7FBFC3;
+  --ripple: rgba(255,255,255,.55);
+  --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body: "Hanken Grotesk", "Helvetica Neue", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--f-body);
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 500px at 15% 110%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(900px 600px at 95% 0%, rgba(255,255,255,.4), transparent 60%),
+    linear-gradient(170deg, var(--pond-1) 0%, var(--pond-2) 55%, var(--pond-3) 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+/* ---------- Header ---------- */
+header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: clamp(20px, 4vw, 64px);
+  align-items: end;
+  padding: clamp(18px, 3vh, 36px) clamp(16px, 4vw, 56px) 0;
+}
+.kicker {
+  font-weight: 600;
+  font-size: clamp(12px, 1vw, 15px);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 0 0 6px;
+}
+h1 {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(44px, 6.4vw, 104px);
+  line-height: .86;
+  letter-spacing: -.035em;
+  margin: 0;
+}
+h1 em { font-style: normal; color: #E8502E; }
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  counter-reset: s;
+}
+.steps li {
+  counter-increment: s;
+  background: rgba(255,252,244,.72);
+  backdrop-filter: blur(6px);
+  border-radius: 18px;
+  padding: 12px 16px 14px;
+  font-weight: 600;
+  font-size: clamp(14px, 1.25vw, 20px);
+  line-height: 1.2;
+  box-shadow: 0 1px 0 rgba(18,35,58,.06);
+}
+.steps li::before {
+  content: counter(s);
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: .8em;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+.steps li.last { background: var(--ink); color: var(--paper); }
+.steps li.last::before { color: #FFD21F; }
+
+/* ---------- Pond ---------- */
+main {
+  flex: 1;
+  padding: clamp(10px, 2vh, 28px) clamp(16px, 4vw, 56px) 12px;
+  display: flex;
+}
+.pond {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 18px) clamp(8px, 1.6vw, 28px);
+  align-content: center;
+}
+.duck {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.15;
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.duck::before { /* water ripple under each duck */
+  content: "";
+  position: absolute;
+  left: 12%; right: 8%;
+  bottom: 9%;
+  height: 16%;
+  border-radius: 50%;
+  border: 2px solid var(--ripple);
+  box-shadow: 0 0 0 7px rgba(255,255,255,.16);
+  animation: ripple 4.2s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+.duck .bob {
+  width: 86%;
+  animation: bob 4.2s ease-in-out infinite;
+  animation-delay: var(--d);
+  transition: transform .25s cubic-bezier(.3,1.6,.5,1);
+}
+.duck svg { width: 100%; height: auto; display: block; overflow: visible; transition: transform .6s cubic-bezier(.5,1.8,.4,.9), opacity .4s; }
+.duck:hover .bob, .duck:focus-visible .bob { transform: translateY(-6px) scale(1.06); }
+.duck:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 24px; }
+
+/* belly-up once flipped */
+.duck.done svg { transform: rotate(180deg) scale(.86); opacity: .5; }
+.duck.done .bob { animation-duration: 6s; }
+.duck .tag {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  white-space: nowrap;
+  font-size: clamp(10px, .85vw, 13px);
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 4px 10px;
+  border-radius: 99px;
+  opacity: 0;
+  transition: opacity .3s, transform .3s;
+  pointer-events: none;
+}
+.duck.done .tag { opacity: 1; transform: translateX(-50%) translateY(0); }
+.duck.hidden { visibility: hidden; }
+
+@keyframes bob {
+  0%, 100% { translate: 0 0; rotate: -2deg; }
+  50% { translate: 0 -5px; rotate: 2deg; }
+}
+@keyframes ripple {
+  0%, 100% { transform: scale(1); opacity: .9; }
+  50% { transform: scale(1.08); opacity: .5; }
+}
+
+/* ---------- Footer ---------- */
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 6px clamp(16px, 4vw, 56px) clamp(14px, 2.4vh, 24px);
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+.count { font-weight: 600; }
+.count b { font-family: var(--f-display); font-size: 1.35em; color: var(--ink); }
+.tools { display: flex; gap: 8px; }
+.tools button, .done-btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  border: 0;
+  border-radius: 99px;
+  padding: 9px 16px;
+  cursor: pointer;
+  background: rgba(255,252,244,.6);
+  color: var(--ink);
+}
+.tools button:hover { background: var(--paper); }
+
+/* ---------- Overlay / flip ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(14,28,46,.55);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s;
+  z-index: 10;
+  padding: 16px;
+}
+.overlay.open { opacity: 1; pointer-events: auto; }
+.stage {
+  width: min(94vw, 1120px);
+  height: min(80vh, 660px);
+  perspective: 2200px;
+}
+.flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.face.front { display: grid; place-items: center; }
+.face.front svg { height: 82%; width: auto; max-width: 100%; overflow: visible; filter: drop-shadow(0 30px 40px rgba(0,0,0,.25)); }
+.face.back {
+  transform: rotateY(180deg);
+  border-radius: clamp(24px, 3vw, 44px);
+  background: color-mix(in oklab, var(--duck) 24%, var(--paper));
+  box-shadow: 0 40px 80px rgba(0,0,0,.3), inset 0 0 0 10px #fff;
+  padding: clamp(26px, 4.5vw, 64px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.back .watermark {
+  position: absolute;
+  right: -6%;
+  bottom: -14%;
+  width: 46%;
+  transform: scaleX(-1) rotate(-8deg);
+  opacity: .22;
+  pointer-events: none;
+}
+.back .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: clamp(13px, 1.2vw, 18px);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 9px 16px 9px 12px;
+  border-radius: 99px;
+}
+.chip i { width: 12px; height: 12px; border-radius: 50%; background: var(--duck); box-shadow: 0 0 0 2px var(--paper); }
+.num {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(16px, 1.5vw, 22px);
+  color: var(--ink-soft);
+}
+.back .body { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 90%; }
+.context {
+  font-size: clamp(17px, 1.75vw, 26px);
+  line-height: 1.4;
+  color: var(--ink-soft);
+  margin: 0 0 clamp(14px, 2vh, 26px);
+  max-width: 46ch;
+  font-weight: 500;
+}
+.question {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: clamp(30px, 4.1vw, 62px);
+  line-height: 1.04;
+  letter-spacing: -.025em;
+  margin: 0;
+  text-wrap: balance;
+}
+.back .bottom { position: relative; display: flex; align-items: center; gap: 14px; }
+.done-btn { background: var(--ink); color: var(--paper); font-size: 16px; padding: 12px 22px; }
+.done-btn:hover { background: #000; }
+.hint { font-size: 14px; color: var(--ink-soft); }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 900px) {
+  header { grid-template-columns: 1fr; align-items: start; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pond { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .hint { display: none; }
+  .stage { height: min(86vh, 660px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duck::before, .duck .bob { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <p class="kicker">HCAI Faculty Kick Off · January 7</p>
+    <h1>Flip a<br><em>duck.</em></h1>
+  </div>
+  <ol class="steps" aria-label="How intros work">
+    <li>Your name</li>
+    <li>What you're teaching in HCAI</li>
+    <li>Something about you we wouldn't guess</li>
+    <li class="last">Flip a duck and tell us what you think</li>
+  </ol>
+</header>
+
+<main>
+  <div class="pond" id="pond" aria-label="Ducks to flip"></div>
+</main>
+
+<footer>
+  <div class="count" id="count"></div>
+  <div class="tools">
+    <button id="fullscreen" type="button">Full screen</button>
+    <button id="reset" type="button">Reset &amp; shuffle</button>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="q">
+  <div class="stage">
+    <div class="flipper" id="flipper">
+      <div class="face front" id="front"></div>
+      <div class="face back" id="back">
+        <div class="watermark" id="watermark"></div>
+        <div class="top">
+          <span class="chip"><i></i><span id="type"></span></span>
+          <span class="num" id="num"></span>
+        </div>
+        <div class="body">
+          <p class="context" id="context"></p>
+          <p class="question" id="q"></p>
+        </div>
+        <div class="bottom">
+          <button class="done-btn" id="done" type="button">Back to the pond</button>
+          <span class="hint">or press Esc</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- What's under each duck ---------- */
+const PROMPTS = [
+  // Core tenets
+  { type: "Core Tenet", context: "The program's rallying cry: AI needs a human touch.",
+    q: "Where in your field is the human touch non-negotiable?" },
+  { type: "Core Tenet", context: "HCAI students build humanities and social science skills first (critical thinking, storytelling, rhetoric, writing), then layer AI on top.",
+    q: "What's one skill from your discipline you wish every AI user had?" },
+  { type: "Core Tenet", context: "We want students to leave as lifelong learners, problem solvers, collaborators, and communicators.",
+    q: "Which of those four comes easiest to you? Which are you still working on?" },
+  { type: "Core Tenet", context: "One of our taglines: building the skills that make you irreplaceable.",
+    q: "What's something you do in your work that you'd bet AI can't do well?" },
+  { type: "Core Tenet", context: "HCAI is after AI fluency within disciplines, not just general AI know-how.",
+    q: "What would real AI fluency look like for a student in your field?" },
+
+  // Inside the program
+  { type: "Inside HCAI", context: "HCAI 1100, AI Fundamentals and Literacy for All, covers responsible use, privacy, algorithmic bias, data security, and automation.",
+    q: "If you got to guest-teach one day of that course, what would you cover?" },
+  { type: "Inside HCAI", context: "HCAI 2100 traces AI from “thinking machines” to algorithmic bias, through computing, labor, and power.",
+    q: "What moment from history helps you make sense of AI right now?" },
+  { type: "Inside HCAI", context: "The HCAI 4600 capstone sends students out into internships, service learning, and community projects around Charlotte.",
+    q: "Who's your dream Charlotte partner for a capstone project?" },
+  { type: "Inside HCAI", context: "HCAI courses run across departments from Anthropology to Writing Studies, with titles like Philosophy of AI, AI and the Apocalypse, and Spirituality in the Age of AI.",
+    q: "If you could enroll in any HCAI course as a student, which one would you pick?" },
+  { type: "Inside HCAI", context: "The AI Fundamentals minor is open to every student at Charlotte. No restrictions.",
+    q: "Should every college student graduate AI-literate? What's the bare minimum?" },
+  { type: "Inside HCAI", context: "One of our learning outcomes: students solve problems by combining AI with humanistic methods.",
+    q: "What's a messy, real-world problem you'd love to see students tackle that way?" },
+
+  // Big questions
+  { type: "Big Question", context: "On authorship.",
+    q: "A student drafts with AI, then rewrites half of it. Whose work is it?" },
+  { type: "Big Question", context: "On algorithmic bias.",
+    q: "When an AI system gets it wrong, who's on the hook: the people who built it, the people using it, or the school that bought it?" },
+  { type: "Big Question", context: "On labor and power.",
+    q: "As AI reshapes jobs, what do we owe the people whose work changes?" },
+  { type: "Big Question", context: "One HCAI course is called Prompting Partnerships.",
+    q: "Is prompting a skill, an art, or a crutch?" },
+  { type: "Big Question", context: "Looking back from 2037.",
+    q: "What will we be embarrassed we believed about AI today?" },
+
+  // Wild cards
+  { type: "Wild Card", context: "Keep it short.",
+    q: "Describe your relationship with AI in three words." },
+  { type: "Wild Card", context: "Good, bad, or just weird.",
+    q: "Tell us about a time AI genuinely surprised you." },
+];
+
+/* Duck colors, matched to the sticky-note set */
+const COLORS = [
+  "#FFD21F", "#B9D54A", "#EE8FB3", "#6CC4CF", "#F7E3AE", "#EE4B4B",
+  "#6278A8", "#6CC17E", "#77A6D0", "#F5AE35", "#B68AC4", "#A87A5C",
+  "#FFD21F", "#6CC4CF", "#EE4B4B", "#B9D54A", "#B68AC4", "#F5AE35",
+];
+
+/* ---------- Duck drawing ---------- */
+const SHAPES = `
+  <circle cx="82" cy="66" r="40"/>
+  <path d="M40 120C40 152 75 172 115 172C160 172 186 145 184 110C183 92 181 78 176 64C169 73 160 84 146 92C130 100 112 98 100 92C80 84 40 92 40 120Z"/>
+  <path d="M52 60C38 52 18 54 14 66C11 77 26 86 46 80C55 77 58 68 52 60Z"/>`;
+
+function duckSVG(color, n) {
+  return `<svg viewBox="0 0 200 180" aria-hidden="true">
+    <g fill="#fff" stroke="#fff" stroke-width="16" stroke-linejoin="round"
+       style="filter:drop-shadow(0 6px 6px rgba(18,35,58,.18))">${SHAPES}</g>
+    <g fill="${color}">
+      <circle cx="82" cy="66" r="40"/>
+      <path d="M40 120C40 152 75 172 115 172C160 172 186 145 184 110C183 92 181 78 176 64C169 73 160 84 146 92C130 100 112 98 100 92C80 84 40 92 40 120Z"/>
+    </g>
+    <path d="M152 100C163 92 170 82 174 72M146 108C160 100 169 90 175 80" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/>
+    <path d="M110 132C110 114 130 104 152 108C168 112 170 130 160 142C148 156 114 154 110 132Z" fill="#fff" opacity=".28"/>
+    <path d="M52 60C38 52 18 54 14 66C11 77 26 86 46 80C55 77 58 68 52 60Z" fill="#EF4E24"/>
+    <path d="M16 70C24 74 36 75 48 71" fill="none" stroke="#C2381A" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="68" cy="52" r="6.5" fill="#14161A"/>
+    <circle cx="70.4" cy="49.8" r="2.2" fill="#fff"/>
+    ${n != null ? `<text x="137" y="138" text-anchor="middle" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="800" font-size="26" fill="#fff" opacity=".95">${n}</text>` : ""}
+  </svg>`;
+}
+
+/* ---------- State (survives an accidental refresh) ---------- */
+const KEY = "hcai-duck-flip-v1";
+function shuffled(n) {
+  const a = [...Array(n).keys()];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function fresh() { return { order: shuffled(PROMPTS.length), flipped: [] }; }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.order) && s.order.length === PROMPTS.length) return s;
+  } catch (e) {}
+  return fresh();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+let state = load();
+
+/* ---------- Pond ---------- */
+const pond = document.getElementById("pond");
+const count = document.getElementById("count");
+
+function render() {
+  pond.innerHTML = "";
+  state.order.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "duck" + (state.flipped.includes(i) ? " done" : "");
+    b.style.setProperty("--d", `${-(i * 0.73) % 4.2}s`);
+    b.setAttribute("aria-label", `Duck ${i + 1}` + (state.flipped.includes(i) ? `, already flipped: ${PROMPTS[p].type}` : ""));
+    b.innerHTML = `<div class="bob">${duckSVG(COLORS[i % COLORS.length], i + 1)}</div><span class="tag">${PROMPTS[p].type}</span>`;
+    b.addEventListener("click", () => openDuck(i, b));
+    pond.appendChild(b);
+  });
+  updateCount();
+}
+function updateCount() {
+  const left = PROMPTS.length - state.flipped.length;
+  count.innerHTML = left === 0
+    ? "Every duck's been flipped. Nice work, everyone."
+    : `<b>${left}</b> of ${PROMPTS.length} ducks still floating`;
+}
+
+/* ---------- Open / flip / close ---------- */
+const overlay = document.getElementById("overlay");
+const flipper = document.getElementById("flipper");
+const front = document.getElementById("front");
+const back = document.getElementById("back");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let current = null;
+
+function openDuck(i, el) {
+  const p = PROMPTS[state.order[i]];
+  const color = COLORS[i % COLORS.length];
+  const alreadyFlipped = state.flipped.includes(i);
+  current = { i, el };
+
+  back.style.setProperty("--duck", color);
+  front.innerHTML = duckSVG(color, i + 1);
+  document.getElementById("watermark").innerHTML = duckSVG(color);
+  document.getElementById("type").textContent = p.type;
+  document.getElementById("num").textContent = `Duck ${i + 1}`;
+  document.getElementById("context").textContent = p.context;
+  document.getElementById("q").textContent = p.q;
+
+  flipper.getAnimations().forEach(a => a.cancel());
+  overlay.classList.add("open");
+
+  if (reduce || alreadyFlipped) {
+    flipper.style.transform = "rotateY(180deg)";
+  } else {
+    flipper.style.transform = "";
+    // Fly the duck from its spot in the pond to center, then flip it.
+    const from = el.querySelector("svg").getBoundingClientRect();
+    const to = front.querySelector("svg").getBoundingClientRect();
+    const dx = (from.left + from.width / 2) - (to.left + to.width / 2);
+    const dy = (from.top + from.height / 2) - (to.top + to.height / 2);
+    const s = from.width / to.width;
+    el.classList.add("hidden");
+    const fly = flipper.animate(
+      [{ transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+       { transform: "translate(0,0) scale(1.04)", offset: .8 },
+       { transform: "none" }],
+      { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)" });
+    fly.onfinish = () => {
+      const flip = flipper.animate(
+        [{ transform: "rotateY(0deg) rotateZ(0deg)" },
+         { transform: "rotateY(-12deg) rotateZ(-4deg)", offset: .12 },
+         { transform: "rotateY(90deg) scale(.92) rotateZ(2deg)", offset: .5 },
+         { transform: "rotateY(190deg) scale(1.02)", offset: .82 },
+         { transform: "rotateY(180deg)" }],
+        { duration: 900, easing: "ease-in-out", fill: "forwards" });
+      flip.onfinish = () => { flipper.style.transform = "rotateY(180deg)"; flip.cancel(); };
+    };
+  }
+
+  if (!alreadyFlipped) { state.flipped.push(i); save(); }
+  setTimeout(() => document.getElementById("done").focus({ preventScroll: true }), reduce ? 0 : 1500);
+}
+
+function closeDuck() {
+  if (!current) return;
+  overlay.classList.remove("open");
+  const { i, el } = current;
+  current = null;
+  el.classList.remove("hidden");
+  el.classList.add("done");
+  el.setAttribute("aria-label", `Duck ${i + 1}, already flipped: ${PROMPTS[state.order[i]].type}`);
+  updateCount();
+  el.focus({ preventScroll: true });
+}
+
+document.getElementById("done").addEventListener("click", closeDuck);
+overlay.addEventListener("click", e => { if (e.target === overlay || e.target.classList.contains("stage")) closeDuck(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeDuck();
+  if ((e.key === "f" || e.key === "F") && !current && !e.metaKey && !e.ctrlKey) toggleFullscreen();
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (!confirm("Turn every duck back over and shuffle what's underneath?")) return;
+  state = fresh(); save(); render();
+});
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+document.getElementById("fullscreen").addEventListener("click", toggleFullscreen);
+
+render();
+</script>
+</body>
+</html>
